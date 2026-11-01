@@ -17,6 +17,7 @@ struct Args {
 struct Reed {
     x: f64,
     dx: f64,
+    w: f64,
     colour: Colour,
 }
 
@@ -32,9 +33,17 @@ impl Reed {
     }
 
     fn grad_to(&self, other: &Self) -> cairo::LinearGradient {
+        let l = other.x - self.x;
         let grad = cairo::LinearGradient::new(self.x, 0.0, other.x, 0.0);
         self.colour.add_stop(&grad, 0.0);
-        Colour::BLACK.add_stop(&grad, 0.5);
+        if l > (self.w + other.w) {
+            Colour::BLACK.add_stop(&grad, self.w / l);
+            Colour::BLACK.add_stop(&grad, 1.0 - (other.w / l));
+        } else if self.w > other.w {
+            Colour::BLACK.add_stop(&grad, self.w / l);
+        } else {
+            Colour::BLACK.add_stop(&grad, 1.0 - (other.w / l));
+        }
         other.colour.add_stop(&grad, 1.0);
         grad
     }
@@ -57,11 +66,13 @@ fn main() -> Result<()> {
     let width = f64::from(field.surface.width());
     let dx_range = rand::distr::Uniform::new(-0.5f64, 0.5f64)?;
     let x_range = rand::distr::Uniform::new(0f64, width)?;
+    let w_range = rand::distr::Uniform::new(3.0, 10.0)?;
 
     for _ in 0..args.reeds {
         reeds.push(Reed {
             x: x_range.sample(&mut rng),
             dx: dx_range.sample(&mut rng),
+            w: w_range.sample(&mut rng),
             colour: Colour::random()?,
         });
     }
